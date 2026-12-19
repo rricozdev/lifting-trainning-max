@@ -1,14 +1,14 @@
 import Nav from '../src/components/Nav.jsx'
-import PinGate from '../src/components/PinGate.jsx'
+import AuthGate from '../src/components/AuthGate.jsx'
 import LiveControl from '../src/views/LiveControl.jsx'
 
 export default function Page() {
   return (
     <div className="page-shell">
       <Nav />
-      <PinGate>
+      <AuthGate>
         <LiveControl />
-      </PinGate>
+      </AuthGate>
     </div>
   )
 }

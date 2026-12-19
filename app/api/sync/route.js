@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { ADMIN_COOKIE, isValidAdminToken } from '../../../src/lib/adminAuth.js'
-import { getSupabaseServer, isSupabaseConfigured } from '../../../src/lib/supabaseServer.js'
+import {
+  createSupabaseServerClient,
+  isSupabaseConfigured,
+} from '../../../src/lib/supabaseServer.js'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,13 +62,18 @@ async function executeOp(supabase, op) {
 }
 
 export async function POST(request) {
-  const store = await cookies()
-  if (!isValidAdminToken(store.get(ADMIN_COOKIE)?.value)) {
-    return NextResponse.json({ error: 'No autorizado. Ingresa el PIN.' }, { status: 401 })
-  }
-
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ error: 'Supabase no configurado' }, { status: 503 })
+  }
+
+  const supabase = await createSupabaseServerClient()
+  if (!supabase) {
+    return NextResponse.json({ error: 'Supabase no configurado' }, { status: 503 })
+  }
+
+  const { data: userData, error: userError } = await supabase.auth.getUser()
+  if (userError || !userData?.user) {
+    return NextResponse.json({ error: 'No autorizado. Inicia sesión.' }, { status: 401 })
   }
 
   let body
@@ -75,11 +81,6 @@ export async function POST(request) {
     body = await request.json()
   } catch {
     return NextResponse.json({ error: 'Solicitud inválida' }, { status: 400 })
-  }
-
-  const supabase = getSupabaseServer()
-  if (!supabase) {
-    return NextResponse.json({ error: 'Supabase no configurado' }, { status: 503 })
   }
 
   const result = await executeOp(supabase, body?.op)

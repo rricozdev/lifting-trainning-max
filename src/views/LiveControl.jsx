@@ -118,6 +118,14 @@ export default function LiveControl() {
     }
   }
 
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' })
+    } finally {
+      window.location.reload()
+    }
+  }
+
   const syncLabel =
     syncStatus === 'pending'
       ? `Pendiente${pendingCount > 0 ? ` (${pendingCount})` : ''}`
@@ -144,7 +152,7 @@ export default function LiveControl() {
                   ? online
                     ? 'Conectado a Supabase'
                     : 'Sin internet: los cambios quedan en cola local'
-                  : 'Configura SUPABASE_URL y SUPABASE_ANON_KEY para sincronizar'
+                  : 'Configura SUPABASE_URL y SUPABASE_ANON_KEY en el servidor para sincronizar'
               }
             >
               {syncLabel}
@@ -163,6 +171,9 @@ export default function LiveControl() {
             <Link className="public-link" href="/publico" target="_blank">
               Abrir vista pública ↗
             </Link>
+            <button type="button" className="logout-button" onClick={handleLogout}>
+              Cerrar sesión
+            </button>
           </div>
           {exportError && (
             <div className="form-message error" role="alert">

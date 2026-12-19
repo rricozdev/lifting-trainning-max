@@ -1262,3 +1262,25 @@ color:#3d3d3d}
     align-items: flex-start;
   }
 }
+
+/* Supabase Auth login */
+.login-form input {
+  font-size: 16px;
+  height: 44px;
+  letter-spacing: normal;
+  padding: 8px 11px;
+  text-align: left;
+}
+
+.logout-button {
+  background: transparent;
+  border: 1px solid #777;
+  border-radius: 3px;
+  color: #f0f0f0;
+  font-size: 14px;
+  padding: 10px 15px;
+}
+
+.logout-button:hover {
+  background: #262626;
+}

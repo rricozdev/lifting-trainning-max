@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server'
 import { buildContestFromRows } from '../../../src/lib/contest.js'
-import { getSupabaseServer, isSupabaseConfigured } from '../../../src/lib/supabaseServer.js'
+import {
+  createSupabaseServerClient,
+  isSupabaseConfigured,
+} from '../../../src/lib/supabaseServer.js'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,7 +12,7 @@ export async function GET() {
     return NextResponse.json({ configured: false, participants: [], updatedAt: null })
   }
 
-  const supabase = getSupabaseServer()
+  const supabase = await createSupabaseServerClient()
   if (!supabase) {
     return NextResponse.json({ configured: false, participants: [], updatedAt: null })
   }

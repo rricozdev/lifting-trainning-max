@@ -45,7 +45,7 @@ for each row execute function public.set_updated_at();
 alter table public.participantes enable row level security;
 alter table public.intentos enable row level security;
 
--- Lectura pública para la vista de solo lectura.
+-- Lectura pública solo para la vista de resultados.
 drop policy if exists "participantes_select_public" on public.participantes;
 create policy "participantes_select_public"
   on public.participantes for select
@@ -58,49 +58,62 @@ create policy "intentos_select_public"
   to anon, authenticated
   using (true);
 
--- Escritura desde el panel protegido con PIN usando la anon key.
--- El PIN se valida en la interfaz; para seguridad fuerte usar Supabase Auth.
-drop policy if exists "participantes_insert_admin_pin" on public.participantes;
-create policy "participantes_insert_admin_pin"
+-- Escritura solo para usuarios autenticados con Supabase Auth.
+-- El público anónimo no puede insertar, actualizar ni borrar.
+drop policy if exists "participantes_insert_authenticated" on public.participantes;
+create policy "participantes_insert_authenticated"
   on public.participantes for insert
-  to anon, authenticated
+  to authenticated
   with check (true);
 
-drop policy if exists "participantes_update_admin_pin" on public.participantes;
-create policy "participantes_update_admin_pin"
+drop policy if exists "participantes_update_authenticated" on public.participantes;
+create policy "participantes_update_authenticated"
   on public.participantes for update
-  to anon, authenticated
+  to authenticated
   using (true)
   with check (true);
 
-drop policy if exists "participantes_delete_admin_pin" on public.participantes;
-create policy "participantes_delete_admin_pin"
+drop policy if exists "participantes_delete_authenticated" on public.participantes;
+create policy "participantes_delete_authenticated"
   on public.participantes for delete
-  to anon, authenticated
+  to authenticated
   using (true);
 
-drop policy if exists "intentos_insert_admin_pin" on public.intentos;
-create policy "intentos_insert_admin_pin"
+drop policy if exists "intentos_insert_authenticated" on public.intentos;
+create policy "intentos_insert_authenticated"
   on public.intentos for insert
-  to anon, authenticated
+  to authenticated
   with check (true);
 
-drop policy if exists "intentos_update_admin_pin" on public.intentos;
-create policy "intentos_update_admin_pin"
+drop policy if exists "intentos_update_authenticated" on public.intentos;
+create policy "intentos_update_authenticated"
   on public.intentos for update
-  to anon, authenticated
+  to authenticated
   using (true)
   with check (true);
 
-drop policy if exists "intentos_delete_admin_pin" on public.intentos;
-create policy "intentos_delete_admin_pin"
+drop policy if exists "intentos_delete_authenticated" on public.intentos;
+create policy "intentos_delete_authenticated"
   on public.intentos for delete
-  to anon, authenticated
+  to authenticated
   using (true);
+
+-- Limpiar políticas anteriores de escritura con anon, si existían.
+drop policy if exists "participantes_insert_admin_pin" on public.participantes;
+drop policy if exists "participantes_update_admin_pin" on public.participantes;
+drop policy if exists "participantes_delete_admin_pin" on public.participantes;
+drop policy if exists "intentos_insert_admin_pin" on public.intentos;
+drop policy if exists "intentos_update_admin_pin" on public.intentos;
+drop policy if exists "intentos_delete_admin_pin" on public.intentos;
+
+revoke insert, update, delete on public.participantes from anon;
+revoke insert, update, delete on public.intentos from anon;
 
 grant usage on schema public to anon, authenticated;
-grant select, insert, update, delete on public.participantes to anon, authenticated;
-grant select, insert, update, delete on public.intentos to anon, authenticated;
+grant select on public.participantes to anon, authenticated;
+grant select on public.intentos to anon, authenticated;
+grant insert, update, delete on public.participantes to authenticated;
+grant insert, update, delete on public.intentos to authenticated;
 
 -- Realtime para que la vista pública se actualice sola.
 do $$
