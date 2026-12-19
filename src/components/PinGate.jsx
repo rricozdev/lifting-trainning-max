@@ -4,37 +4,51 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Logo from './Logo.jsx'
 
-const ADMIN_PIN = process.env.NEXT_PUBLIC_ADMIN_PIN || '1234'
-const UNLOCK_KEY = 'tmg-admin-unlocked'
-
 export default function PinGate({ children }) {
   const [ready, setReady] = useState(false)
   const [unlocked, setUnlocked] = useState(false)
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
+  const [checking, setChecking] = useState(false)
 
   useEffect(() => {
-    try {
-      setUnlocked(window.sessionStorage.getItem(UNLOCK_KEY) === '1')
-    } catch {
-      setUnlocked(false)
+    let active = true
+    fetch('/api/auth', { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((data) => {
+        if (!active) return
+        setUnlocked(Boolean(data?.unlocked))
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setReady(true)
+      })
+    return () => {
+      active = false
     }
-    setReady(true)
   }, [])
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
-    if (pin === ADMIN_PIN) {
-      try {
-        window.sessionStorage.setItem(UNLOCK_KEY, '1')
-      } catch {
-        // Session storage may be unavailable.
+    setChecking(true)
+    try {
+      const response = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      })
+      if (response.ok) {
+        setUnlocked(true)
+        setError('')
+      } else {
+        const data = await response.json().catch(() => null)
+        setError(data?.error || 'PIN incorrecto. Intenta de nuevo.')
+        setPin('')
       }
-      setUnlocked(true)
-      setError('')
-    } else {
-      setError('PIN incorrecto. Intenta de nuevo.')
-      setPin('')
+    } catch {
+      setError('No se pudo conectar con el servidor.')
+    } finally {
+      setChecking(false)
     }
   }
 
@@ -67,8 +81,8 @@ export default function PinGate({ children }) {
               placeholder="••••"
             />
           </label>
-          <button type="submit" className="primary-button">
-            Desbloquear panel
+          <button type="submit" className="primary-button" disabled={checking}>
+            {checking ? 'Verificando...' : 'Desbloquear panel'}
           </button>
         </form>
         {error && (

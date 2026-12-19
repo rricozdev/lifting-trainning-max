@@ -4,12 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ATTEMPTS,
   STORAGE_KEY,
-  LIFTS,
   createId,
   normalizeContest,
   normalizeParticipant,
 } from '../lib/contest.js'
-import { supabase, supabaseConfigured } from '../lib/supabaseClient.js'
 
 const PENDING_KEY = 'tmg-contest-pending-v1'
 
@@ -73,72 +71,6 @@ function toDbAttempt(participantId, liftId, attemptIndex, attempt) {
   }
 }
 
-function buildContestFromServer(participantes = [], intentos = []) {
-  const map = new Map()
-  for (const row of participantes) {
-    const participant = normalizeParticipant({
-      id: row.id,
-      name: row.nombre,
-      level: row.nivel,
-      branch: row.rama,
-      bodyweight: Number(row.peso_corporal),
-      attempts: {},
-    })
-    map.set(participant.id, participant)
-  }
-
-  let latestUpdate = null
-  for (const row of intentos) {
-    const participant = map.get(row.participante_id)
-    if (!participant) continue
-    const liftId = row.levantamiento
-    const index = Number(row.numero_intento) - 1
-    if (!LIFTS.some((lift) => lift.id === liftId) || index < 0 || index >= ATTEMPTS.length) continue
-    participant.attempts[liftId][index] = {
-      weight: Number(row.peso),
-      result: row.valido ? 'valid' : 'null',
-    }
-    if (row.updated_at && (!latestUpdate || row.updated_at > latestUpdate)) {
-      latestUpdate = row.updated_at
-    }
-  }
-
-  return normalizeContest({
-    participants: Array.from(map.values()),
-    updatedAt: latestUpdate || new Date().toISOString(),
-  })
-}
-
-async function executeOp(op) {
-  if (!supabase) return { error: new Error('Supabase not configured') }
-  if (op.entity === 'participante') {
-    if (op.action === 'upsert') {
-      return supabase.from('participantes').upsert(op.data, { onConflict: 'id' })
-    }
-    if (op.action === 'delete') {
-      return supabase.from('participantes').delete().eq('id', op.data.id)
-    }
-  }
-  if (op.entity === 'intento') {
-    if (op.action === 'upsert') {
-      return supabase
-        .from('intentos')
-        .upsert(op.data, { onConflict: 'participante_id,levantamiento,numero_intento' })
-    }
-    if (op.action === 'delete') {
-      return supabase
-        .from('intentos')
-        .delete()
-        .match({
-          participante_id: op.data.participante_id,
-          levantamiento: op.data.levantamiento,
-          numero_intento: op.data.numero_intento,
-        })
-    }
-  }
-  return { error: new Error('Unknown operation') }
-}
-
 function makeOpId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 }
@@ -147,12 +79,17 @@ export function useContest() {
   const [state, setState] = useState({ participants: [], updatedAt: null })
   const [pendingCount, setPendingCount] = useState(0)
   const [online, setOnline] = useState(true)
+  const [serverConfigured, setServerConfigured] = useState(false)
   const [hydrated, setHydrated] = useState(false)
 
   const stateRef = useRef(state)
   const pendingRef = useRef([])
   const syncingRef = useRef(false)
   const refreshTimerRef = useRef(null)
+  const serverConfiguredRef = useRef(false)
+  const broadcastRef = useRef(null)
+  const realtimeClientRef = useRef(null)
+  const realtimeChannelRef = useRef(null)
 
   const setStateAndPersist = useCallback((next) => {
     stateRef.current = next
@@ -167,17 +104,22 @@ export function useContest() {
   }, [])
 
   const refreshFromServer = useCallback(async () => {
-    if (!supabase) return
     try {
-      const [participantsResult, attemptsResult] = await Promise.all([
-        supabase.from('participantes').select('id,nombre,nivel,rama,peso_corporal'),
-        supabase
-          .from('intentos')
-          .select('participante_id,levantamiento,numero_intento,peso,valido,updated_at'),
-      ])
-      if (participantsResult.error || attemptsResult.error) return
+      const response = await fetch('/api/contest', { cache: 'no-store' })
+      if (!response.ok) return
+      const data = await response.json()
+      if (!data || data.configured === false) {
+        serverConfiguredRef.current = false
+        setServerConfigured(false)
+        return
+      }
+      serverConfiguredRef.current = true
+      setServerConfigured(true)
       if (pendingRef.current.length > 0) return
-      const parsed = buildContestFromServer(participantsResult.data, attemptsResult.data)
+      const parsed = normalizeContest({
+        participants: data.participants || [],
+        updatedAt: data.updatedAt || null,
+      })
       setStateAndPersist(parsed)
     } catch {
       // Offline or network error: local copy remains active.
@@ -192,15 +134,20 @@ export function useContest() {
   }, [refreshFromServer])
 
   const syncPending = useCallback(async () => {
-    if (!supabase || syncingRef.current) return
+    if (syncingRef.current) return
+    if (!serverConfiguredRef.current) return
     if (typeof navigator !== 'undefined' && !navigator.onLine) return
 
     syncingRef.current = true
     try {
       while (pendingRef.current.length > 0) {
         const op = pendingRef.current[0]
-        const result = await executeOp(op)
-        if (result?.error) break
+        const response = await fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ op }),
+        })
+        if (!response.ok) break
         setPendingOps(pendingRef.current.slice(1))
       }
       if (pendingRef.current.length === 0) {
@@ -218,17 +165,21 @@ export function useContest() {
       const nextBase = updater(stateRef.current)
       const stamped = { ...nextBase, updatedAt: new Date().toISOString() }
       setStateAndPersist(stamped)
+      try {
+        broadcastRef.current?.postMessage(stamped)
+      } catch {
+        // Broadcast channel is only a local convenience.
+      }
 
-      if (ops.length > 0 && supabase) {
+      if (ops.length > 0) {
         const wrapped = ops.map((op) => ({ opId: makeOpId(), ...op }))
         setPendingOps([...pendingRef.current, ...wrapped])
-        syncPending()
+        if (serverConfiguredRef.current && navigator.onLine) syncPending()
       }
     },
     [setPendingOps, setStateAndPersist, syncPending],
   )
 
-  // Load local snapshot, pending queue, server data and realtime subscription.
   useEffect(() => {
     const local = readLocalContest()
     stateRef.current = local
@@ -239,21 +190,77 @@ export function useContest() {
     setOnline(typeof navigator === 'undefined' ? true : navigator.onLine)
     setHydrated(true)
 
-    if (supabase) {
-      if (pending.length === 0) refreshFromServer()
-      else syncPending()
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel('tmg-live-contest')
+      channel.onmessage = (event) => {
+        if (!event.data || !Array.isArray(event.data.participants)) return
+        setStateAndPersist(normalizeContest(event.data))
+      }
+      broadcastRef.current = channel
     }
 
     const onOnline = () => {
       setOnline(true)
-      syncPending()
+      if (serverConfiguredRef.current) syncPending()
     }
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
 
+    const init = async () => {
+      try {
+        const response = await fetch('/api/config', { cache: 'no-store' })
+        if (!response.ok) return
+        const config = await response.json()
+        const configured = Boolean(config.configured)
+        serverConfiguredRef.current = configured
+        setServerConfigured(configured)
+        if (!configured) return
+
+        if (config.realtime && config.url && config.anonKey) {
+          try {
+            const { createClient } = await import('@supabase/supabase-js')
+            const client = createClient(config.url, config.anonKey, {
+              auth: { persistSession: false, autoRefreshToken: false },
+            })
+            realtimeClientRef.current = client
+            const channel = client
+              .channel('trainningmax-cast-live')
+              .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'participantes' },
+                scheduleRefresh,
+              )
+              .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'intentos' },
+                scheduleRefresh,
+              )
+              .subscribe()
+            realtimeChannelRef.current = channel
+          } catch {
+            // Realtime is optional; polling/refresh still works.
+          }
+        }
+
+        if (pendingRef.current.length > 0) await syncPending()
+        else await refreshFromServer()
+      } catch {
+        serverConfiguredRef.current = false
+        setServerConfigured(false)
+      }
+    }
+
+    init()
+
     const retry = setInterval(() => {
-      if (pendingRef.current.length > 0 && navigator.onLine) syncPending()
+      if (
+        serverConfiguredRef.current &&
+        pendingRef.current.length > 0 &&
+        navigator.onLine
+      ) {
+        syncPending()
+      }
     }, 8000)
 
     return () => {
@@ -261,30 +268,23 @@ export function useContest() {
       window.removeEventListener('offline', onOffline)
       clearInterval(retry)
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current)
+      try {
+        broadcastRef.current?.close()
+      } catch {
+        // Ignore close errors.
+      }
+      broadcastRef.current = null
+      try {
+        if (realtimeClientRef.current && realtimeChannelRef.current) {
+          realtimeClientRef.current.removeChannel(realtimeChannelRef.current)
+        }
+      } catch {
+        // Ignore realtime cleanup errors.
+      }
+      realtimeClientRef.current = null
+      realtimeChannelRef.current = null
     }
-  }, [refreshFromServer, syncPending])
-
-  // Supabase Realtime: public view updates automatically.
-  useEffect(() => {
-    if (!supabase) return undefined
-    const channel = supabase
-      .channel('trainningmax-cast-live')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'participantes' },
-        scheduleRefresh,
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'intentos' },
-        scheduleRefresh,
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [scheduleRefresh])
+  }, [refreshFromServer, scheduleRefresh, setStateAndPersist, syncPending])
 
   const addParticipant = useCallback(
     (payload) => {
@@ -385,10 +385,8 @@ export function useContest() {
     [setAttempt],
   )
 
-  const syncStatus = !supabaseConfigured
-    ? pendingCount > 0
-      ? 'pending'
-      : 'local'
+  const syncStatus = !serverConfigured
+    ? 'local'
     : pendingCount > 0 || !online
       ? 'pending'
       : 'synced'
@@ -399,7 +397,7 @@ export function useContest() {
     hydrated,
     pendingCount,
     online,
-    supabaseConfigured,
+    supabaseConfigured: serverConfigured,
     syncStatus,
     addParticipant,
     updateParticipant,

@@ -144,7 +144,7 @@ export default function LiveControl() {
                   ? online
                     ? 'Conectado a Supabase'
                     : 'Sin internet: los cambios quedan en cola local'
-                  : 'Configura NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY para sincronizar'
+                  : 'Configura SUPABASE_URL y SUPABASE_ANON_KEY para sincronizar'
               }
             >
               {syncLabel}

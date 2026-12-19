@@ -142,3 +142,39 @@ export function formatKg(value) {
   const num = Number(value)
   return `${Number.isInteger(num) ? num : num.toFixed(1)} kg`
 }
+
+export function buildContestFromRows(participantes = [], intentos = []) {
+  const map = new Map()
+  for (const row of participantes) {
+    const participant = normalizeParticipant({
+      id: row.id,
+      name: row.nombre,
+      level: row.nivel,
+      branch: row.rama,
+      bodyweight: Number(row.peso_corporal),
+      attempts: {},
+    })
+    map.set(participant.id, participant)
+  }
+
+  let latestUpdate = null
+  for (const row of intentos) {
+    const participant = map.get(row.participante_id)
+    if (!participant) continue
+    const liftId = row.levantamiento
+    const index = Number(row.numero_intento) - 1
+    if (!LIFTS.some((lift) => lift.id === liftId) || index < 0 || index >= ATTEMPTS.length) continue
+    participant.attempts[liftId][index] = {
+      weight: Number(row.peso),
+      result: row.valido ? 'valid' : 'null',
+    }
+    if (row.updated_at && (!latestUpdate || row.updated_at > latestUpdate)) {
+      latestUpdate = row.updated_at
+    }
+  }
+
+  return normalizeContest({
+    participants: Array.from(map.values()),
+    updatedAt: latestUpdate || new Date().toISOString(),
+  })
+}
