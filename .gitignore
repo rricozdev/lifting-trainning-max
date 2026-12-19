@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+dist/
+data/
+.env*.local
+.vite/
+*.log
+.DS_Store
