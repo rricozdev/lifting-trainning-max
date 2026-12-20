@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import GroupTable from '../components/GroupTable.jsx'
+import Logo from '../components/Logo.jsx'
 import { useContest } from '../hooks/useContest.js'
 import { GROUPS } from '../lib/contest.js'
 
@@ -23,10 +24,14 @@ export default function PublicView() {
     <main className="app live-app public-app">
       <header className="live-header public-header">
         <div>
+          <div className="public-brand">
+            <Logo compact />
+          </div>
           <p className="eyebrow">Resultados en vivo · Solo lectura</p>
-          <h1>Concurso de levantamiento de pesas</h1>
+          <h1>Lifting Trainning Max</h1>
           <p className="live-subtitle">
-            Ranking oficial por grupo. Verde = intento válido · Rojo = intento nulo (no suma).
+            Concurso de levantamiento de pesas · Ranking oficial por grupo. Verde = intento válido ·
+            Rojo = intento nulo (no suma).
           </p>
         </div>
         <div className="live-header-actions">

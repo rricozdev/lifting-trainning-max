@@ -2277,3 +2277,30 @@ color:#3d3d3d}
     padding: 4px 8px;
   }
 }
+
+/* Public view brand */
+.public-brand {
+  margin-bottom: 16px;
+}
+
+.public-brand .tm-brand-compact .tm-logo-img {
+  width: 52px;
+}
+
+.public-brand .tm-brand-compact .tm-wordmark {
+  font-size: 23px;
+}
+
+@media (max-width: 560px) {
+  .public-brand {
+    margin-bottom: 12px;
+  }
+
+  .public-brand .tm-brand-compact .tm-logo-img {
+    width: 44px;
+  }
+
+  .public-brand .tm-brand-compact .tm-wordmark {
+    font-size: 19px;
+  }
+}
