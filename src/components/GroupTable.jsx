@@ -115,8 +115,12 @@ export default function GroupTable({
 
 function AttemptHeaders({ liftLabel }) {
   return ATTEMPTS.map((index) => (
-    <th key={index} className="attempt-heading">
-      <span className="sr-only">{liftLabel} </span>I{index + 1}
+    <th
+      key={index}
+      className="attempt-heading"
+      aria-label={`${liftLabel} intento ${index + 1}`}
+    >
+      I{index + 1}
     </th>
   )).concat(
     <th key="best" className="best-heading">

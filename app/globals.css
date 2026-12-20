@@ -2137,3 +2137,143 @@ color:#3d3d3d}
 .group-table .total-cell {
   font-size: 19px !important;
 }
+
+/* Responsive fixes */
+.group-table-scroll {
+  max-width: 100%;
+  min-width: 0;
+  position: relative;
+  -webkit-overflow-scrolling: touch;
+}
+
+.group-section,
+.group-heading,
+.ranking-panel,
+.dashboard-panel,
+.dashboard-view {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.group-heading {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.group-count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .dashboard-sidebar {
+    overflow: hidden;
+  }
+
+  .sidebar-categories {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar-category {
+    flex: 0 0 auto;
+  }
+
+  .sidebar-nav {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .dashboard-content {
+    overflow-x: clip;
+  }
+}
+
+@media (max-width: 560px) {
+  .dashboard-topbar h1 {
+    font-size: 29px;
+  }
+
+  .live-subtitle {
+    font-size: 13px;
+  }
+
+  .dashboard-topbar .header-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .dashboard-topbar .header-buttons > * {
+    align-items: center;
+    display: inline-flex;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+
+  .dashboard-topbar .logout-button {
+    grid-column: 1 / -1;
+  }
+
+  .ranking-panel,
+  .dashboard-panel {
+    padding: 13px;
+  }
+
+  .ranking-head h2 {
+    font-size: 24px;
+  }
+
+  .group-heading h2 {
+    font-size: 23px;
+  }
+
+  .filter-pills button {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+
+  .group-table .col-participant {
+    min-width: 132px;
+    width: 132px;
+  }
+
+  .group-table .attempt-cell {
+    min-width: 58px;
+  }
+
+  .participant-name {
+    font-size: 14px;
+  }
+
+  .compact .participant-name {
+    font-size: 14px;
+  }
+
+  .participant-meta {
+    font-size: 10px;
+  }
+
+  .public-app .live-header h1 {
+    font-size: 29px;
+  }
+
+  .login-hero-points span {
+    font-size: 10px;
+  }
+
+  .sidebar-brand .tm-brand-compact .tm-wordmark {
+    font-size: 14px;
+  }
+
+  .sidebar-footer .sync-badge {
+    font-size: 10px;
+    padding: 4px 8px;
+  }
+}
