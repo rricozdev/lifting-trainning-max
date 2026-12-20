@@ -28,10 +28,9 @@ export default function PublicView() {
             <Logo compact />
           </div>
           <p className="eyebrow">Resultados en vivo · Solo lectura</p>
-          <h1>Lifting Trainning Max</h1>
+          <h1>Concurso de levantamiento de pesas</h1>
           <p className="live-subtitle">
-            Concurso de levantamiento de pesas · Ranking oficial por grupo. Verde = intento válido ·
-            Rojo = intento nulo (no suma).
+            Ranking oficial por grupo. Verde = intento válido · Rojo = intento nulo (no suma).
           </p>
         </div>
         <div className="live-header-actions">
