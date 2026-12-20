@@ -56,70 +56,85 @@ export default function AuthGate({ children }) {
   }
 
   if (!ready) {
-    return <div className="pin-loading">Cargando panel...</div>
+    return (
+      <div className="login-loading-page">
+        <div className="pin-loading">Cargando panel...</div>
+      </div>
+    )
   }
 
   if (authenticated) return children
 
   return (
-    <main className="pin-screen login-screen">
-      <Logo />
-      <section className="pin-card" aria-labelledby="login-title">
-        <p className="eyebrow">Acceso de mesa</p>
-        <h1 id="login-title">Iniciar sesión</h1>
-        <p>Ingresa con tu cuenta autorizada para capturar y editar resultados.</p>
-
-        {!configured ? (
-          <div className="form-message error" role="alert">
-            Supabase no está configurado. Define SUPABASE_URL y SUPABASE_ANON_KEY en el servidor.
+    <main className="login-page">
+      <div className="login-content">
+        <section className="login-hero">
+          <Logo />
+          <p className="login-tagline">Control en vivo de levantamiento de pesas</p>
+          <div className="login-hero-points">
+            <span>Ranking por categoría</span>
+            <span>Captura rápida</span>
+            <span>Sincronización en tiempo real</span>
           </div>
-        ) : (
-          <form onSubmit={submit} className="pin-form login-form">
-            <label>
-              <span>Correo electrónico</span>
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                autoFocus
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value)
-                  setError('')
-                }}
-                placeholder="mesa@trainningmaxcast.com"
-              />
-            </label>
-            <label>
-              <span>Contraseña</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value)
-                  setError('')
-                }}
-                placeholder="••••••••"
-              />
-            </label>
-            <button type="submit" className="primary-button" disabled={checking}>
-              {checking ? 'Ingresando...' : 'Entrar al panel'}
-            </button>
-          </form>
-        )}
+        </section>
 
-        {error && (
-          <div className="form-message error" role="alert">
-            {error}
-          </div>
-        )}
+        <section className="pin-card login-card" aria-labelledby="login-title">
+          <p className="eyebrow">Acceso de mesa</p>
+          <h1 id="login-title">Iniciar sesión</h1>
+          <p>Ingresa con tu cuenta autorizada para capturar y editar resultados.</p>
 
-        <Link className="pin-public-link" href="/publico">
-          Ver resultados públicos (solo lectura) →
-        </Link>
-      </section>
+          {!configured ? (
+            <div className="form-message error" role="alert">
+              Supabase no está configurado. Define SUPABASE_URL y SUPABASE_ANON_KEY en el servidor.
+            </div>
+          ) : (
+            <form onSubmit={submit} className="login-form">
+              <label>
+                <span>Correo electrónico</span>
+                <input
+                  type="email"
+                  autoComplete="email"
+                  required
+                  autoFocus
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value)
+                    setError('')
+                  }}
+                  placeholder="mesa@trainningmaxcast.com"
+                />
+              </label>
+              <label>
+                <span>Contraseña</span>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value)
+                    setError('')
+                  }}
+                  placeholder="••••••••"
+                />
+              </label>
+              <button type="submit" className="primary-button" disabled={checking}>
+                {checking ? 'Ingresando...' : 'Entrar al panel'}
+              </button>
+            </form>
+          )}
+
+          {error && (
+            <div className="form-message error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <Link className="pin-public-link" href="/publico">
+            Ver resultados públicos (solo lectura) →
+          </Link>
+        </section>
+      </div>
     </main>
   )
 }
