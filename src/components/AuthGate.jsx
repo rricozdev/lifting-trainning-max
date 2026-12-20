@@ -62,7 +62,7 @@ export default function AuthGate({ children }) {
   if (authenticated) return children
 
   return (
-    <main className="pin-screen">
+    <main className="pin-screen login-screen">
       <Logo />
       <section className="pin-card" aria-labelledby="login-title">
         <p className="eyebrow">Acceso de mesa</p>

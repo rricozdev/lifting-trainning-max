@@ -5,8 +5,8 @@ import LiveControl from '../src/views/LiveControl.jsx'
 export default function Page() {
   return (
     <div className="page-shell">
-      <Nav />
       <AuthGate>
+        <Nav />
         <LiveControl />
       </AuthGate>
     </div>

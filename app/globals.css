@@ -1284,3 +1284,66 @@ color:#3d3d3d}
 .logout-button:hover {
   background: #262626;
 }
+
+/* Compact login screen */
+.login-screen {
+  gap: 14px;
+  min-height: 82vh;
+  padding: 18px 16px;
+}
+
+.login-screen .tm-logo-img {
+  width: 150px;
+}
+
+.login-screen .tm-brand {
+  gap: 4px;
+}
+
+.login-screen .tm-wordmark {
+  font-size: 25px;
+  letter-spacing: 1.4px;
+}
+
+.login-screen .pin-card {
+  max-width: 350px;
+  padding: 20px;
+}
+
+.login-screen .pin-card h1 {
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+
+.login-screen .pin-card > p:not(.eyebrow) {
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.login-screen .pin-card .eyebrow {
+  font-size: 11px;
+}
+
+.login-screen .pin-form {
+  gap: 10px;
+}
+
+.login-screen .pin-form label span {
+  font-size: 11px;
+}
+
+.login-screen .login-form input {
+  font-size: 15px;
+  height: 40px;
+}
+
+.login-screen .pin-form .primary-button {
+  min-height: 40px;
+  padding: 9px 16px;
+  font-size: 14px;
+}
+
+.login-screen .pin-public-link {
+  font-size: 13px;
+  margin-top: 12px;
+}
